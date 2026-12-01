@@ -74,7 +74,7 @@ const taskFieldValidations = [
         .notEmpty().withMessage('El ID de la Tarea es Obligatorio')
         .isLength({ max: 10 }).withMessage('El ID debe tener maximo 10 caracteres'),
     body('duration')
-        .isInt({ min: 1 }).withMessage('La duracion debe ser un numero entero mayor a 0'),
+        .isFloat({ gt: 0 }).withMessage('La duracion debe ser un numero mayor a 0'),
     body('predecessors')
         .optional()
         .isArray().withMessage('Las predecesoras no son validas'),

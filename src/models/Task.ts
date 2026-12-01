@@ -36,7 +36,7 @@ export const TaskSchema : Schema = new Schema({
     },
     duration: {
         type: Number,
-        min: 1,
+        min: 0.001,
         default: 1
     },
     predecessors: [

@@ -11,11 +11,11 @@ export const corsConfig: CorsOptions = {
             .map(normalize)
             .filter(Boolean)
 
-        // Peticiones sin origin (Postman, Thunder Client) solo en modo --api
+        // Peticiones sin Origin (health checks de Render, Postman, abrir la URL directo)
+        // no son peticiones cruzadas de navegador: CORS no aplica, se dejan pasar.
+        // La seguridad real la dan la autenticacion JWT y las validaciones.
         if(!origin){
-            return process.argv[2] === '--api'
-                ? callback(null, true)
-                : callback(new Error('Error de CORS'))
+            return callback(null, true)
         }
 
         if(whiteList.includes(normalize(origin))){
