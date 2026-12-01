@@ -46,10 +46,11 @@ async function validateTaskData(project: IProject, data: TaskInput, currentTaskI
         }
     }
 
-    // Responsable: debe ser colaborador del proyecto (o null = pendiente por asignar)
+    // Responsable: el manager o un colaborador del proyecto (o null = pendiente por asignar)
     if (data.assignedTo) {
+        const isManager = project.manager._id.toString() === data.assignedTo
         const isMember = project.team.some(m => m._id.toString() === data.assignedTo)
-        if (!isMember) return 'El responsable debe ser un colaborador del proyecto'
+        if (!isManager && !isMember) return 'El responsable debe ser el manager o un colaborador del proyecto'
     }
 
     return null
