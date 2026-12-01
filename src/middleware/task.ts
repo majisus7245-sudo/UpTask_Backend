@@ -36,6 +36,18 @@ export function taskBelongToProject(req: Request, res: Response, next: NextFunct
     next()
 }
 
+/** Solo el manager del proyecto o el responsable asignado pueden modificar la tarea */
+export function canEditTask(req: Request, res: Response, next: NextFunction){
+    const userId = req.user._id.toString()
+    const isManager = userId === req.project.manager.toString()
+    const isAssigned = req.task.assignedTo?.toString() === userId
+
+    if(!isManager && !isAssigned){
+        return res.status(403).json({error : 'Solo el responsable de la tarea puede modificarla'})
+    }
+    next()
+}
+
 export function hasAuthorization(req: Request, res: Response, next: NextFunction){
      if(req.user._id.toString() !== req.project.manager.toString()){
         const error = new Error('Accion no valida')

@@ -12,6 +12,10 @@ export const taskStatus = {
 export type TaskStatus = typeof taskStatus[keyof typeof taskStatus]
 
 export interface ITask extends Document {
+    code: string
+    duration: number
+    predecessors: Types.ObjectId[]
+    assignedTo: Types.ObjectId | null
     name: string
     description: string
     project: Types.ObjectId
@@ -24,6 +28,28 @@ export interface ITask extends Document {
 }
 
 export const TaskSchema : Schema = new Schema({
+    code: {
+        type: String,
+        trim: true,
+        uppercase: true,
+        default: ''
+    },
+    duration: {
+        type: Number,
+        min: 1,
+        default: 1
+    },
+    predecessors: [
+        {
+            type: Types.ObjectId,
+            ref: 'Task'
+        }
+    ],
+    assignedTo: {
+        type: Types.ObjectId,
+        ref: 'User',
+        default: null
+    },
     name: {
         type: String,
         trim: true,
@@ -72,6 +98,8 @@ TaskSchema.pre('deleteOne', { document: true }, async function () {
     if(!taskId) return
         
     await Note.deleteMany({task: taskId})
+    // Quitar esta tarea como predecesora de otras
+    await mongoose.model('Task').updateMany({predecessors: taskId}, {$pull: {predecessors: taskId}})
 })
 
 const Task = mongoose.model<ITask>('Task', TaskSchema)

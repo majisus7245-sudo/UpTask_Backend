@@ -2,6 +2,7 @@ import { Request, Response } from "express"
 import User from "../models/User"
 import { printColor } from "../helpers"
 import Project from "../models/Project"
+import Task from "../models/Task"
 
 export class TeamMemberController { 
     static findMemberByEmail = async (req : Request, res : Response) => {
@@ -55,7 +56,11 @@ export class TeamMemberController {
         }
 
         req.project.team = req.project.team.filter(teamMember => teamMember._id.toString() !== userId)
-        await req.project.save()
+        await Promise.all([
+            req.project.save(),
+            // Sus tareas quedan pendientes por asignar
+            Task.updateMany({ project: req.project._id, assignedTo: userId }, { assignedTo: null })
+        ])
 
         res.send('Usuario eliminado correctamente')
     }

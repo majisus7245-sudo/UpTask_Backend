@@ -4,7 +4,7 @@ import { ProjectController } from "../controllers/ProjectController";
 import { handleInputErrors } from "../middleware/validation";
 import { TaskController } from "../controllers/TaskController";
 import { validateProjectExists } from "../middleware/project";
-import { hasAuthorization, taskBelongToProject, validateTaskExists } from "../middleware/task";
+import { canEditTask, hasAuthorization, taskBelongToProject, validateTaskExists } from "../middleware/task";
 import { authenticate } from "../middleware/auth";
 import { TeamMemberController } from "../controllers/TeamController";
 import { NoteController } from "../controllers/NoteController";
@@ -63,13 +63,32 @@ router.delete('/:projectId',
     ProjectController.deleteProject
 )
 
-/**Crear tarea */
-router.post('/:projectId/task',
-    hasAuthorization,
+/**Validaciones comunes de los campos de una tarea */
+const taskFieldValidations = [
     body('name')
         .notEmpty().withMessage('El nombre de la Tarea es Obligatoria'),
     body('description')
         .notEmpty().withMessage('La descripcion de la Tarea es Obligatoria'),
+    body('code')
+        .trim()
+        .notEmpty().withMessage('El ID de la Tarea es Obligatorio')
+        .isLength({ max: 10 }).withMessage('El ID debe tener maximo 10 caracteres'),
+    body('duration')
+        .isInt({ min: 1 }).withMessage('La duracion debe ser un numero entero mayor a 0'),
+    body('predecessors')
+        .optional()
+        .isArray().withMessage('Las predecesoras no son validas'),
+    body('predecessors.*')
+        .isMongoId().withMessage('Predecesora no valida'),
+    body('assignedTo')
+        .optional({ values: 'null' })
+        .isMongoId().withMessage('Responsable no valido')
+]
+
+/**Crear tarea */
+router.post('/:projectId/task',
+    hasAuthorization,
+    ...taskFieldValidations,
     handleInputErrors,
     TaskController.createTask
 )
@@ -94,13 +113,10 @@ router.get('/:projectId/task/:taskId',
 
 /**Actualizar tarea */
 router.put('/:projectId/task/:taskId', 
-    hasAuthorization,
+    canEditTask,
     param('taskId')
         .isMongoId().withMessage('ID no valido'),
-    body('name')
-        .notEmpty().withMessage('El nombre de la Tarea es Obligatoria'),
-    body('description')
-        .notEmpty().withMessage('La descripcion de la Tarea es Obligatoria'),
+    ...taskFieldValidations,
     handleInputErrors,
     TaskController.updateTask
 )
@@ -116,6 +132,7 @@ router.delete('/:projectId/task/:taskId',
 
 /**Cambiar estado de la tarea */
 router.post('/:projectId/task/:taskId/status',
+    canEditTask,
     param('taskId')
         .isMongoId().withMessage('ID no valido'),
     body('status')
